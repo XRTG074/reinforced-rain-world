@@ -1,0 +1,36 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <Import Project="GamePath.txt" Condition="Exists('GamePath.txt')" />
+
+  <PropertyGroup>
+    <GameFolder Condition="'$(GameFolder)' == ''">Path_To_RainWorld</GameFolder>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <AssemblyName>ReinforcedRainWorld</AssemblyName>
+    <TargetFramework>net48</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <RootNamespace>reinforced_rain_world</RootNamespace>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Reference Include="Assembly-CSharp">
+      <HintPath>$(GameFolder)/RainWorld_Data/Managed/Assembly-CSharp.dll</HintPath>
+    </Reference>
+    <Reference Include="HOOKS-Assembly-CSharp">
+      <HintPath>$(GameFolder)/BepInEx/plugins/HOOKS-Assembly-CSharp.dll</HintPath>
+    </Reference>
+    <Reference Include="UnityEngine">
+      <HintPath>$(GameFolder)/RainWorld_Data/Managed/UnityEngine.dll</HintPath>
+    </Reference>
+    <Reference Include="UnityEngine.CoreModule">
+      <HintPath>$(GameFolder)/RainWorld_Data/Managed/UnityEngine.CoreModule.dll</HintPath>
+    </Reference>
+    <Reference Include="BepInEx">
+      <HintPath>$(GameFolder)/BepInEx/core/BepInEx.dll</HintPath>
+    </Reference>
+  </ItemGroup>
+
+</Project>

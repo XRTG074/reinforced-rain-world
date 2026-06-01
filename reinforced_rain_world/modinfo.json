@@ -1,0 +1,9 @@
+{
+  "id": "reinforced_rain_world",
+  "name": "Reinforced Rain World",
+  "version": "0.0.1",
+  "authors": "XRTG074",
+  "description": "A modification that transforms Rain World into a reinforcement learning environment",
+  "requirements": [],
+  "requirements_names": []
+}
