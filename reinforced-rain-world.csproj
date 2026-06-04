@@ -28,6 +28,9 @@
     <Reference Include="UnityEngine.CoreModule">
       <HintPath>$(GameFolder)/RainWorld_Data/Managed/UnityEngine.CoreModule.dll</HintPath>
     </Reference>
+    <Reference Include="UnityEngine.JSONSerializeModule">
+      <HintPath>$(GameFolder)/RainWorld_Data/Managed/UnityEngine.JSONSerializeModule.dll</HintPath>
+    </Reference>
     <Reference Include="BepInEx">
       <HintPath>$(GameFolder)/BepInEx/core/BepInEx.dll</HintPath>
     </Reference>
