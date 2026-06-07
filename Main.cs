@@ -10,6 +10,11 @@ namespace ReinforcedRainWorld
     {
         public long step;
     }
+    [Serializable]
+    public class Actions
+    {
+        public long step;
+    }
     
     [BepInPlugin("com.xrtg074.reinforced_rain_world", "Reinforced Rain World", "0.0.1")]
     public class ReinforcedRainWorld : BaseUnityPlugin
@@ -39,6 +44,13 @@ namespace ReinforcedRainWorld
 
             Observation currentObservation = new Observation { step = currStep };
             Bridge.Bridge.SendData(JsonUtility.ToJson(currentObservation));
+
+            string actions = Bridge.Bridge.ReadData();
+
+            if (actions != "error")
+            {
+                Actions currentActions = JsonUtility.FromJson<Actions>(actions);
+            }
 
             orig(self, eu);
         }

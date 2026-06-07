@@ -37,22 +37,26 @@ namespace Bridge
 
         public static void SendData(string data)
         {
-            if (writer == null)
+            try
             {
-                return;
+                writer.WriteLine(data);
+                writer.Flush();
             }
-
-            writer.WriteLine(data);
-            writer.Flush();
+            catch
+            {
+                
+            }
         }
         public static string ReadData()
         {
-            if (reader == null)
+            try
             {
-                return "";
+                return reader.ReadLine();
             }
-
-            return reader.ReadLine();
+            catch
+            {
+                return "error";
+            }
         }
     }
 }
