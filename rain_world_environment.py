@@ -18,9 +18,14 @@ class RWEnvironment():
         except:
             raise Exception("Client is not connected")
         
-        data = self.conn.recv(1024).decode("UTF-8-Sig").replace("\n", "")
-        if data == "":
-            return ""
+        data = ""
+
+        while "\n" not in data:
+            chunk = self.conn.recv(1024).decode("UTF-8-Sig")
+            if chunk == "":
+                return ""
+            data += chunk
+
         data = json.loads(data)
         return data
     
