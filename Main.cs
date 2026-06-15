@@ -1,7 +1,8 @@
 ﻿using System;
+using Newtonsoft.Json;
 using BepInEx;
 using BepInEx.Logging;
-using UnityEngine;
+using CustomUtils = Utils.Utils;
 
 namespace ReinforcedRainWorld
 {
@@ -9,6 +10,13 @@ namespace ReinforcedRainWorld
     public class Observation
     {
         public long step;
+        public int[] relativePos;
+        public float[] velocity;
+        public string tiles;
+        public float airInLungs;
+        public bool consious;
+        public bool dead;
+        public int food;
     }
     [Serializable]
     public class Actions
@@ -42,14 +50,39 @@ namespace ReinforcedRainWorld
         {
             currStep++;
 
-            Observation currentObservation = new Observation { step = currStep };
-            Bridge.Bridge.SendData(JsonUtility.ToJson(currentObservation));
+            int[] relativePos = [self.room.GetTilePosition(self.mainBodyChunk.pos).x, self.room.GetTilePosition(self.mainBodyChunk.pos).y];
+
+            Room.Tile[,] tiles = CustomUtils.ObserveTiles(self.room, relativePos, 30);
+            int[][][] convertedTiles = new int[tiles.GetLength(0)][][];
+
+            for (int i = 0; i < tiles.GetLength(0); i++)
+            {
+                convertedTiles[i] = new int[tiles.GetLength(1)][];
+
+                for (int j = 0; j < tiles.GetLength(1); j++)
+                {
+                    convertedTiles[i][j] = CustomUtils.TileToArray(tiles[i, j]);
+                }
+            }
+
+            Observation currentObservation = new Observation
+            { 
+                step = currStep,
+                relativePos = relativePos,
+                velocity = [self.mainBodyChunk.vel.x, self.mainBodyChunk.vel.y],
+                tiles = JsonConvert.SerializeObject(convertedTiles),
+                airInLungs = self.airInLungs,
+                consious = self.Consious,
+                dead = self.dead,
+                food = self.CurrentFood
+            };
+            Bridge.Bridge.SendData(JsonConvert.SerializeObject(currentObservation));
 
             string actions = Bridge.Bridge.ReadData();
 
             if (actions != "error")
             {
-                Actions currentActions = JsonUtility.FromJson<Actions>(actions);
+                Actions currentActions = JsonConvert.DeserializeObject<Actions>(actions);
             }
 
             orig(self, eu);

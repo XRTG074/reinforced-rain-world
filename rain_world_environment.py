@@ -27,6 +27,7 @@ class RWEnvironment():
             data += chunk
 
         data = json.loads(data)
+        data["tiles"] = json.loads(data["tiles"])
         return data
     
     def perform_actions(self, actions):
