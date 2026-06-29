@@ -22,6 +22,11 @@ namespace ReinforcedRainWorld
     public class Actions
     {
         public long step;
+        public int horizontalMovement;
+        public int verticalMovement;
+        public bool jump;
+        public bool pickup;
+        public bool thrw;
     }
     
     [BepInPlugin("com.xrtg074.reinforced_rain_world", "Reinforced Rain World", "0.0.1")]
@@ -36,7 +41,7 @@ namespace ReinforcedRainWorld
 
             On.RainWorld.OnModsInit += RainWorld_OnModsInit;
             
-            On.Player.Update += CollectObservations;
+            On.Player.MovementUpdate += Step;
         }
 
         private void RainWorld_OnModsInit(On.RainWorld.orig_OnModsInit orig, RainWorld self)
@@ -46,7 +51,27 @@ namespace ReinforcedRainWorld
             orig(self);
         }
 
-        private void CollectObservations(On.Player.orig_Update orig, Player self, bool eu)
+        private void Step(On.Player.orig_MovementUpdate orig, Player self, bool eu)
+        {
+            CollectObservations(self);
+            
+            string actions = Bridge.Bridge.ReadData();
+
+            if (actions != "error")
+            {
+                Actions currentActions = JsonConvert.DeserializeObject<Actions>(actions);
+
+                self.input[0].x = currentActions.horizontalMovement;
+                self.input[0].y = currentActions.verticalMovement;
+                self.input[0].jmp = currentActions.jump;
+                self.input[0].pckp = currentActions.pickup;
+                self.input[0].thrw = currentActions.thrw;
+            }
+
+            orig(self, eu);
+        }
+
+        private void CollectObservations(Player self)
         {
             currStep++;
 
@@ -77,15 +102,6 @@ namespace ReinforcedRainWorld
                 food = self.CurrentFood
             };
             Bridge.Bridge.SendData(JsonConvert.SerializeObject(currentObservation));
-
-            string actions = Bridge.Bridge.ReadData();
-
-            if (actions != "error")
-            {
-                Actions currentActions = JsonConvert.DeserializeObject<Actions>(actions);
-            }
-
-            orig(self, eu);
         }
     }
 }
