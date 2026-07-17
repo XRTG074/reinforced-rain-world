@@ -40,7 +40,8 @@ namespace ReinforcedRainWorld
             Logger = base.Logger;
 
             On.RainWorld.OnModsInit += RainWorld_OnModsInit;
-            
+
+            On.Player.Update += AlwaysUpdate;
             On.Player.MovementUpdate += Step;
         }
 
@@ -51,10 +52,20 @@ namespace ReinforcedRainWorld
             orig(self);
         }
 
+        private void AlwaysUpdate(On.Player.orig_Update orig, Player self, bool eu)
+        {
+            orig(self, eu);
+
+            if (self.stun >= 1 || self.dead || self.inShortcut)
+            {
+                self.MovementUpdate(eu);
+            }
+        }
+
         private void Step(On.Player.orig_MovementUpdate orig, Player self, bool eu)
         {
             CollectObservations(self);
-            
+
             string actions = Bridge.Bridge.ReadData();
 
             if (actions != "error")
@@ -68,7 +79,10 @@ namespace ReinforcedRainWorld
                 self.input[0].thrw = currentActions.thrw;
             }
 
-            orig(self, eu);
+            if (self.stun < 1 && !self.dead && !self.inShortcut)
+            {
+                orig(self, eu);
+            }
         }
 
         private void CollectObservations(Player self)
