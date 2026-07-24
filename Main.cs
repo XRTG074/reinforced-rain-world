@@ -1,4 +1,7 @@
 ﻿using System;
+using System.Collections.Generic;
+using System.Reflection;
+using UnityEngine;
 using Newtonsoft.Json;
 using BepInEx;
 using BepInEx.Logging;
@@ -35,12 +38,23 @@ namespace ReinforcedRainWorld
         public static new ManualLogSource Logger { get; private set; } = null!;
         private long currStep = -1;
 
+        private bool accelerate = false;
+
+        private Dictionary<string, bool> inputBuffer = new Dictionary<string, bool>()
+        {
+            {"accelerate", false}
+        };
+
         private void Awake()
         {
             Logger = base.Logger;
 
             On.RainWorld.OnModsInit += RainWorld_OnModsInit;
+            On.RainWorld.ProcessManagerInitializsation += ProcessManagerInit;
+            On.RainWorldGame.ctor += RainWorldGameInit;
 
+            On.RainWorldGame.Update += HandleInput;
+            On.MainLoopProcess.RawUpdate += AccelerateWorld;
             On.Player.Update += AlwaysUpdate;
             On.Player.MovementUpdate += Step;
         }
@@ -50,6 +64,44 @@ namespace ReinforcedRainWorld
             Bridge.Bridge.InitBridge();
 
             orig(self);
+        }
+
+        private void ProcessManagerInit(On.RainWorld.orig_ProcessManagerInitializsation orig, RainWorld self)
+        {
+            orig(self);
+
+            CustomUtils.processManager = self.processManager;
+            CustomUtils.postSwitchMainProcess = typeof(ProcessManager)
+                .GetMethod("PostSwitchMainProcess", BindingFlags.NonPublic | BindingFlags.Instance);
+        }
+
+        private void RainWorldGameInit(On.RainWorldGame.orig_ctor orig, RainWorldGame self, ProcessManager manager)
+        {
+            orig(self, manager);
+
+            CustomUtils.rainWorldGame = self;
+        }
+
+        private void HandleInput(On.RainWorldGame.orig_Update orig, RainWorldGame self)
+        {
+            if (Input.GetKey(KeyCode.T) && !inputBuffer["accelerate"])
+            {
+                accelerate = !accelerate;
+            }
+
+            inputBuffer["accelerate"] = Input.GetKey(KeyCode.T);
+
+            orig(self);
+        }
+
+        private void AccelerateWorld(On.MainLoopProcess.orig_RawUpdate orig, MainLoopProcess self, float dt)
+        {
+            if (accelerate)
+            {
+                self.framesPerSecond = 400;
+            }
+
+            orig(self, dt);
         }
 
         private void AlwaysUpdate(On.Player.orig_Update orig, Player self, bool eu)

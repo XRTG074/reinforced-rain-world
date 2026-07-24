@@ -1,7 +1,14 @@
+using System.Reflection;
+using UnityEngine;
+
 namespace Utils
 {
     public static class Utils
     {
+        public static ProcessManager processManager;
+        public static RainWorldGame rainWorldGame;
+        public static MethodInfo postSwitchMainProcess;
+
         public static Room.Tile[,] ObserveTiles(Room currentRoom, int[] relativePos, int radius)
         {
             Room.Tile[,] tiles = new Room.Tile[radius * 2 + 1, radius * 2 + 1];
@@ -36,6 +43,24 @@ namespace Utils
                 tile.horizontalBeam ? 1 : 0,
                 tile.verticalBeam ? 1 : 0
             ];
+        }
+
+        public static void TeleportToTile(Creature target, RWCustom.IntVector2 pos)
+        {
+            Vector2 targetPos = target.room.MiddleOfTile(pos);
+
+            for (int i = 0; i < target.bodyChunks.Length; i++)
+            {
+                target.bodyChunks[i].pos = targetPos;
+                target.bodyChunks[i].lastPos = targetPos;
+                target.bodyChunks[i].vel = Vector2.zero;
+            }
+        }
+
+        public static void RestartSession()
+        {
+            rainWorldGame.ShutDownProcess();
+            postSwitchMainProcess.Invoke(processManager, new object[] { ProcessManager.ProcessID.Game });
         }
     }
 }
