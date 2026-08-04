@@ -32,16 +32,17 @@ namespace Utils
             return tiles;
         }
 
-        public static int[] TileToArray(Room.Tile tile)
+        public static float[] TileToArray(Room.Tile tile)
         {
             if (tile == null)
             {
-                return [-1, -1];
+                return [-1, -1, -1];
             }
 
             return [
                 tile.horizontalBeam ? 1 : 0,
-                tile.verticalBeam ? 1 : 0
+                tile.verticalBeam ? 1 : 0,
+                tile.IsSolid() ? 1 : 0
             ];
         }
 

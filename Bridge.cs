@@ -11,21 +11,24 @@ namespace Bridge
         private static TcpClient? client;
         private static NetworkStream? stream;
         private static StreamReader? reader;
-        private static StreamWriter? writer;
-        
+
+        private static byte[] dataBytes = new byte[(8 + 7 * 7 * 3) * 4];
+
         public static void InitBridge()
         {
             try
             {
                 client = new TcpClient();
-                client.NoDelay = true;
+                client.NoDelay = false;
+
+                client.ReceiveTimeout = 0;
+                client.SendTimeout = 0;
 
                 client.Connect("127.0.0.1", 7474);
 
                 stream = client.GetStream();
 
                 reader = new StreamReader(stream, Encoding.UTF8);
-                writer = new StreamWriter(stream, Encoding.UTF8);
 
                 RRW.Logger.LogInfo("Bridge init complete");
             }
@@ -35,18 +38,13 @@ namespace Bridge
             }
         }
 
-        public static void SendData(string data)
+        public static void SendData(float[] data)
         {
-            try
-            {
-                writer.WriteLine(data);
-                writer.Flush();
-            }
-            catch
-            {
-                
-            }
+            Buffer.BlockCopy(data, 0, dataBytes, 0, data.Length * 4);
+
+            stream.Write(dataBytes, 0, data.Length * 4);
         }
+
         public static string ReadData()
         {
             try

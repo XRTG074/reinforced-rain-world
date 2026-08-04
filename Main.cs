@@ -10,21 +10,8 @@ using CustomUtils = Utils.Utils;
 namespace ReinforcedRainWorld
 {
     [Serializable]
-    public class Observation
-    {
-        public long step;
-        public int[] relativePos;
-        public float[] velocity;
-        public string tiles;
-        public float airInLungs;
-        public bool consious;
-        public bool dead;
-        public int food;
-    }
-    [Serializable]
     public class Actions
     {
-        public long step;
         public int horizontalMovement;
         public int verticalMovement;
         public bool jump;
@@ -36,7 +23,8 @@ namespace ReinforcedRainWorld
     public class ReinforcedRainWorld : BaseUnityPlugin
     {
         public static new ManualLogSource Logger { get; private set; } = null!;
-        private long currStep = -1;
+
+        private float[] observation = new float[8 + 7 * 7 * 3];
 
         private bool accelerate = false;
 
@@ -116,7 +104,10 @@ namespace ReinforcedRainWorld
 
         private void Step(On.Player.orig_MovementUpdate orig, Player self, bool eu)
         {
-            CollectObservations(self);
+            if (self.room == null)
+            {
+                return;
+            }
 
             string actions = Bridge.Bridge.ReadData();
 
@@ -135,39 +126,44 @@ namespace ReinforcedRainWorld
             {
                 orig(self, eu);
             }
+
+            if (actions != "error")
+            {
+                CollectObservations(self);
+            }
         }
 
         private void CollectObservations(Player self)
         {
-            currStep++;
-
             int[] relativePos = [self.room.GetTilePosition(self.mainBodyChunk.pos).x, self.room.GetTilePosition(self.mainBodyChunk.pos).y];
 
-            Room.Tile[,] tiles = CustomUtils.ObserveTiles(self.room, relativePos, 30);
-            int[][][] convertedTiles = new int[tiles.GetLength(0)][][];
+            observation[0] = relativePos[0];
+            observation[1] = relativePos[1];
+            observation[2] = self.mainBodyChunk.vel.x;
+            observation[3] = self.mainBodyChunk.vel.y;
+            observation[4] = self.airInLungs;
+            observation[5] = self.Consious ? 1 : 0;
+            observation[6] = self.dead ? 1 : 0;
+            observation[7] = self.CurrentFood;
+
+            int position = 8;
+
+            Room.Tile[,] tiles = CustomUtils.ObserveTiles(self.room, relativePos, 3);
 
             for (int i = 0; i < tiles.GetLength(0); i++)
             {
-                convertedTiles[i] = new int[tiles.GetLength(1)][];
-
                 for (int j = 0; j < tiles.GetLength(1); j++)
                 {
-                    convertedTiles[i][j] = CustomUtils.TileToArray(tiles[i, j]);
+                    float[] tile = CustomUtils.TileToArray(tiles[i, j]);
+                    foreach (var info in tile)
+                    {
+                        observation[position] = info;
+                        position++;
+                    }
                 }
             }
 
-            Observation currentObservation = new Observation
-            { 
-                step = currStep,
-                relativePos = relativePos,
-                velocity = [self.mainBodyChunk.vel.x, self.mainBodyChunk.vel.y],
-                tiles = JsonConvert.SerializeObject(convertedTiles),
-                airInLungs = self.airInLungs,
-                consious = self.Consious,
-                dead = self.dead,
-                food = self.CurrentFood
-            };
-            Bridge.Bridge.SendData(JsonConvert.SerializeObject(currentObservation));
+            Bridge.Bridge.SendData(observation);
         }
     }
 }
