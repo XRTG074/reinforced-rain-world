@@ -19,7 +19,8 @@ class RWEnvironment():
         self.conn, _ = self.bridge.accept()
         print("Connection established")
 
-        self.reset()
+        self.reset([0, 0])
+        self.get_obs()
 
     def get_obs(self):
         try:
@@ -49,12 +50,14 @@ class RWEnvironment():
     def perform_actions(self, actions):
         self.conn.send(f"{json.dumps(actions)}\n".encode("UTF-8"))
 
-    def reset(self):
+    def reset(self, start_pos):
         actions = {
             "horizontalMovement": 0,
             "verticalMovement": 0,
             "jump": False,
             "pickup": False,
             "thrw": False,
+            "reset": True,
+            "startPos": start_pos,
         }
         self.perform_actions(actions)

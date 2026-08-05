@@ -17,6 +17,8 @@ namespace ReinforcedRainWorld
         public bool jump;
         public bool pickup;
         public bool thrw;
+        public bool reset;
+        public int[] startPos;
     }
     
     [BepInPlugin("com.xrtg074.reinforced_rain_world", "Reinforced Rain World", "0.0.1")]
@@ -27,6 +29,9 @@ namespace ReinforcedRainWorld
         private float[] observation = new float[8 + 7 * 7 * 3];
 
         private bool accelerate = false;
+
+        private int restartCnt = 4;
+        private RWCustom.IntVector2 startPos;
 
         private Dictionary<string, bool> inputBuffer = new Dictionary<string, bool>()
         {
@@ -109,11 +114,23 @@ namespace ReinforcedRainWorld
                 return;
             }
 
-            string actions = Bridge.Bridge.ReadData();
+            string actions = "error";
+
+            if (restartCnt > 3)
+            {
+                actions = Bridge.Bridge.ReadData();
+            }
 
             if (actions != "error")
             {
                 Actions currentActions = JsonConvert.DeserializeObject<Actions>(actions);
+
+                if (currentActions.reset)
+                {
+                    restartCnt = 0;
+                    CustomUtils.RestartSession();
+                    startPos = new RWCustom.IntVector2(currentActions.startPos[0], currentActions.startPos[1]);
+                }
 
                 self.input[0].x = currentActions.horizontalMovement;
                 self.input[0].y = currentActions.verticalMovement;
@@ -127,7 +144,7 @@ namespace ReinforcedRainWorld
                 orig(self, eu);
             }
 
-            if (actions != "error")
+            if (actions != "error" || restartCnt < 4)
             {
                 CollectObservations(self);
             }
@@ -160,6 +177,18 @@ namespace ReinforcedRainWorld
                         observation[position] = info;
                         position++;
                     }
+                }
+            }
+
+            if (restartCnt < 4)
+            {
+                restartCnt++;
+
+                CustomUtils.TeleportToTile(self, startPos);
+
+                if (restartCnt < 4)
+                {
+                    return;
                 }
             }
 
