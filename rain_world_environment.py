@@ -3,6 +3,9 @@ import socket
 
 import numpy as np
 
+import gymnasium as gym
+from gymnasium.spaces import MultiDiscrete, Box, Dict
+
 class RWEnvironment():
     def __init__(self):
         self.message_bytes = (8 + 7 * 7 * 3) * 4
@@ -14,6 +17,8 @@ class RWEnvironment():
         self.bridge.bind(("127.0.0.1", 7474))
         self.bridge.listen(1)
 
+        self.conn = None
+
     def connect(self):
         print("Waiting for connection...")
         self.conn, _ = self.bridge.accept()
@@ -23,9 +28,7 @@ class RWEnvironment():
         self.get_obs()
 
     def get_obs(self):
-        try:
-            _ = self.conn
-        except:
+        if not self.conn:
             raise Exception("Client is not connected, make sure to call connect() before using environment")
 
         bytes_left = self.message_bytes
@@ -61,3 +64,66 @@ class RWEnvironment():
             "startPos": start_pos,
         }
         self.perform_actions(actions)
+
+
+class SB3Wrapper(gym.Env):
+    def __init__(self, rw_env):
+        super().__init__()
+
+        self.rw_env = rw_env
+
+        self.observation_space = Dict({
+            "relativePos": Box(low=0, high=np.inf, shape=(2,)),
+            "targetPos": Box(low=0, high=np.inf, shape=(2,)),
+            "velocity": Box(low=-np.inf, high=np.inf, shape=(2,)),
+            "tiles": Box(low=-1, high=1, shape=(3, 7, 7)),
+            "airInLungs": Box(low=0, high=1, shape=(1,)),
+            "consious": Box(low=0, high=1, shape=(1,)),
+            "dead": Box(low=0, high=1, shape=(1,)),
+            "food": Box(low=0, high=1, shape=(1,)),
+        })
+
+        self.action_space = MultiDiscrete([3, 3, 2, 2, 2])
+
+    def get_obs(self):
+        observation = self.rw_env.get_obs()
+
+        observation = {
+            "relativePos": np.array(observation["relativePos"], dtype=np.float32),
+            "targetPos": self.target_pos,
+            "velocity": np.array(observation["velocity"], dtype=np.float32),
+            "tiles": np.array(observation["tiles"], dtype=np.float32).transpose(2, 0, 1),
+            "airInLungs": np.array([observation["airInLungs"]], dtype=np.float32),
+            "consious": np.array([observation["consious"]], dtype=np.float32),
+            "dead": np.array([observation["dead"]], dtype=np.float32),
+            "food": np.array([observation["food"]], dtype=np.float32),
+        }
+
+        return observation
+
+    def step(self, action):
+        action = np.asarray(action).flatten()
+
+        action = {
+            "step": 0,
+            "horizontalMovement": int(action[0]) - 1,
+            "verticalMovement": int(action[1]) - 1,
+            "jump": bool(action[2]),
+            "pickup": bool(action[3]),
+            "thrw": bool(action[4]),
+            "reset": False,
+        }
+        self.rw_env.perform_actions(action)
+
+        observation = self.get_obs()
+
+        reward = 0
+
+        return observation, reward, False, False, {}
+
+    def reset(self, seed=None, options=None):
+        super().reset(seed=seed)
+
+        self.rw_env.reset([0, 0])
+
+        return self.get_obs(), {}
