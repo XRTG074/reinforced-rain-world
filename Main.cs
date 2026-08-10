@@ -19,6 +19,7 @@ namespace ReinforcedRainWorld
         public bool thrw;
         public bool reset;
         public int[] startPos;
+        public int[] targetPos;
     }
     
     [BepInPlugin("com.xrtg074.reinforced_rain_world", "Reinforced Rain World", "0.0.1")]
@@ -32,6 +33,11 @@ namespace ReinforcedRainWorld
 
         private int restartCnt = 4;
         private RWCustom.IntVector2 startPos;
+        private Vector2 targetPos = new Vector2(-10, -10);
+
+        private FSprite targetSprite;
+
+        private RoomCamera currentCamera;
 
         private Dictionary<string, bool> inputBuffer = new Dictionary<string, bool>()
         {
@@ -45,6 +51,7 @@ namespace ReinforcedRainWorld
             On.RainWorld.OnModsInit += RainWorld_OnModsInit;
             On.RainWorld.ProcessManagerInitializsation += ProcessManagerInit;
             On.RainWorldGame.ctor += RainWorldGameInit;
+            On.RoomCamera.SpriteLeaser.ctor += TargetSpriteInit;
 
             On.RainWorldGame.Update += HandleInput;
             On.MainLoopProcess.RawUpdate += AccelerateWorld;
@@ -73,6 +80,25 @@ namespace ReinforcedRainWorld
             orig(self, manager);
 
             CustomUtils.rainWorldGame = self;
+        }
+
+        private void TargetSpriteInit(On.RoomCamera.SpriteLeaser.orig_ctor orig, RoomCamera.SpriteLeaser self, IDrawable obj, RoomCamera rCam)
+        {
+            currentCamera = rCam;
+
+            orig(self, obj, rCam);
+
+            if (targetSprite == null || restartCnt == 0)
+            {
+                if (targetSprite != null)
+                {
+                    Futile.stage.RemoveChild(targetSprite);
+                }
+
+                targetSprite = new FSprite("smallKarma9-9") { color = Color.white, scale = 1f};
+                targetSprite.shader = rCam.game.rainWorld.Shaders["Hologram"];
+                Futile.stage.AddChild(targetSprite);
+            }
         }
 
         private void HandleInput(On.RainWorldGame.orig_Update orig, RainWorldGame self)
@@ -107,6 +133,18 @@ namespace ReinforcedRainWorld
             }
         }
 
+        float rotation = 0;
+
+        private void Update()
+        {
+            if (targetSprite != null && currentCamera != null)
+            {
+                targetSprite.SetPosition(new Vector2(targetPos.x - currentCamera.pos.x, targetPos.y - currentCamera.pos.y));
+                targetSprite.rotation = rotation;
+                rotation += 0.1f;
+            }
+        }
+
         private void Step(On.Player.orig_MovementUpdate orig, Player self, bool eu)
         {
             if (self.room == null)
@@ -130,6 +168,7 @@ namespace ReinforcedRainWorld
                     restartCnt = 0;
                     CustomUtils.RestartSession();
                     startPos = new RWCustom.IntVector2(currentActions.startPos[0], currentActions.startPos[1]);
+                    targetPos = new Vector2(currentActions.targetPos[0] * 20, currentActions.targetPos[1] * 20);
                 }
 
                 self.input[0].x = currentActions.horizontalMovement;

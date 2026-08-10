@@ -24,7 +24,7 @@ class RWEnvironment():
         self.conn, _ = self.bridge.accept()
         print("Connection established")
 
-        self.reset([0, 0])
+        self.reset([0, 0], [0, 0])
         self.get_obs()
 
     def get_obs(self):
@@ -53,7 +53,7 @@ class RWEnvironment():
     def perform_actions(self, actions):
         self.conn.send(f"{json.dumps(actions)}\n".encode("UTF-8"))
 
-    def reset(self, start_pos):
+    def reset(self, start_pos, target_pos):
         actions = {
             "horizontalMovement": 0,
             "verticalMovement": 0,
@@ -62,11 +62,12 @@ class RWEnvironment():
             "thrw": False,
             "reset": True,
             "startPos": start_pos,
+            "targetPos": target_pos,
         }
         self.perform_actions(actions)
 
 
-class SB3Wrapper(gym.Env):
+class GymnasiumWrapper(gym.Env):
     def __init__(self, rw_env):
         super().__init__()
 
@@ -101,7 +102,7 @@ class SB3Wrapper(gym.Env):
 
         return observation
 
-    def step(self, action):
+    def perform_actions(self, action):
         action = np.asarray(action).flatten()
 
         action = {
@@ -113,7 +114,11 @@ class SB3Wrapper(gym.Env):
             "thrw": bool(action[4]),
             "reset": False,
         }
+
         self.rw_env.perform_actions(action)
+
+    def step(self, action):
+        self.perform_actions(action)
 
         observation = self.get_obs()
 
@@ -124,6 +129,6 @@ class SB3Wrapper(gym.Env):
     def reset(self, seed=None, options=None):
         super().reset(seed=seed)
 
-        self.rw_env.reset([0, 0])
+        self.rw_env.reset([0, 0], [0, 0])
 
         return self.get_obs(), {}
