@@ -185,11 +185,11 @@ namespace ReinforcedRainWorld
 
             if (actions != "error" || restartCnt < 4)
             {
-                CollectObservations(self);
+                CollectObservations(orig, self);
             }
         }
 
-        private void CollectObservations(Player self)
+        private void CollectObservations(On.Player.orig_MovementUpdate movementUpdate, Player self)
         {
             int[] relativePos = [self.room.GetTilePosition(self.mainBodyChunk.pos).x, self.room.GetTilePosition(self.mainBodyChunk.pos).y];
 
@@ -232,6 +232,11 @@ namespace ReinforcedRainWorld
             }
 
             Bridge.Bridge.SendData(observation);
+
+            if (self.dead)
+            {
+                Step(movementUpdate, self, false);
+            }
         }
     }
 }
