@@ -2,7 +2,6 @@
 using System.Collections.Generic;
 using System.Reflection;
 using UnityEngine;
-using Newtonsoft.Json;
 using BepInEx;
 using BepInEx.Logging;
 using CustomUtils = Utils.Utils;
@@ -161,7 +160,7 @@ namespace ReinforcedRainWorld
 
             if (actions != "error")
             {
-                Actions currentActions = JsonConvert.DeserializeObject<Actions>(actions);
+                Actions currentActions = JsonUtility.FromJson<Actions>(actions);
 
                 if (currentActions.reset)
                 {

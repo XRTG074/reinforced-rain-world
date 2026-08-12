@@ -31,8 +31,8 @@
     <Reference Include="UnityEngine.InputLegacyModule">
       <HintPath>$(GameFolder)/RainWorld_Data/Managed/UnityEngine.InputLegacyModule.dll</HintPath>
     </Reference>
-    <Reference Include="Newtonsoft.Json">
-      <HintPath>$(GameFolder)/RainWorld_Data/Managed/Newtonsoft.Json.dll</HintPath>
+    <Reference Include="UnityEngine.JSONSerializeModule.dll">
+      <HintPath>$(GameFolder)/RainWorld_Data/Managed/UnityEngine.JSONSerializeModule.dll</HintPath>
     </Reference>
     <Reference Include="BepInEx">
       <HintPath>$(GameFolder)/BepInEx/core/BepInEx.dll</HintPath>
