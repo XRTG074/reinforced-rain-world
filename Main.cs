@@ -17,6 +17,8 @@ namespace ReinforcedRainWorld
         public bool pickup;
         public bool thrw;
         public bool reset;
+        public bool shouldTeleport;
+        public bool restartSession;
         public int[] startPos;
         public int[] targetPos;
     }
@@ -33,6 +35,7 @@ namespace ReinforcedRainWorld
         private int restartCnt = 4;
         private RWCustom.IntVector2 startPos;
         private Vector2 targetPos = new Vector2(-10, -10);
+        private bool teleport;
 
         private FSprite targetSprite;
 
@@ -164,10 +167,18 @@ namespace ReinforcedRainWorld
 
                 if (currentActions.reset)
                 {
-                    restartCnt = 0;
-                    CustomUtils.RestartSession();
+                    if (currentActions.restartSession)
+                    {
+                        restartCnt = 0;
+                        CustomUtils.RestartSession();
+                    }
+                    else if (currentActions.shouldTeleport)
+                    {
+                        restartCnt = 0;
+                    }
                     startPos = new RWCustom.IntVector2(currentActions.startPos[0], currentActions.startPos[1]);
                     targetPos = new Vector2(currentActions.targetPos[0] * 20, currentActions.targetPos[1] * 20);
+                    teleport = currentActions.shouldTeleport;
                 }
 
                 self.input[0].x = currentActions.horizontalMovement;
@@ -222,7 +233,10 @@ namespace ReinforcedRainWorld
             {
                 restartCnt++;
 
-                CustomUtils.TeleportToTile(self, startPos);
+                if (teleport)
+                {
+                    CustomUtils.TeleportToTile(self, startPos);
+                }
 
                 if (restartCnt < 4)
                 {

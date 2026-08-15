@@ -53,7 +53,7 @@ class RWEnvironment():
     def perform_actions(self, actions):
         self.conn.send(f"{json.dumps(actions)}\n".encode("UTF-8"))
 
-    def reset(self, start_pos, target_pos):
+    def reset(self, start_pos, target_pos, should_teleport=False, restart_session=False):
         actions = {
             "horizontalMovement": 0,
             "verticalMovement": 0,
@@ -61,6 +61,8 @@ class RWEnvironment():
             "pickup": False,
             "thrw": False,
             "reset": True,
+            "shouldTeleport": should_teleport,
+            "restartSession": restart_session,
             "startPos": start_pos,
             "targetPos": target_pos,
         }
@@ -113,6 +115,7 @@ class GymnasiumWrapper(gym.Env):
             "pickup": bool(action[3]),
             "thrw": bool(action[4]),
             "reset": False,
+            "shouldTeleport": False,
         }
 
         self.rw_env.perform_actions(action)
