@@ -143,7 +143,8 @@ namespace ReinforcedRainWorld
             {
                 targetSprite.SetPosition(new Vector2(targetPos.x - currentCamera.pos.x, targetPos.y - currentCamera.pos.y));
                 targetSprite.rotation = rotation;
-                rotation += 0.1f;
+                rotation += 90f * Time.deltaTime;
+                rotation %= 360f;
             }
         }
 
@@ -177,7 +178,7 @@ namespace ReinforcedRainWorld
                         restartCnt = 0;
                     }
                     startPos = new RWCustom.IntVector2(currentActions.startPos[0], currentActions.startPos[1]);
-                    targetPos = new Vector2(currentActions.targetPos[0] * 20, currentActions.targetPos[1] * 20);
+                    targetPos = new Vector2(currentActions.targetPos[0] * 20 + 10, currentActions.targetPos[1] * 20 + 10);
                     teleport = currentActions.shouldTeleport;
                 }
 
