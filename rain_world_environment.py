@@ -18,6 +18,7 @@ class RWEnvironment():
         self.bridge.listen(1)
 
         self.conn = None
+        self.connect()
 
     def connect(self):
         print("Waiting for connection...")
@@ -70,10 +71,10 @@ class RWEnvironment():
 
 
 class GymnasiumWrapper(gym.Env):
-    def __init__(self, rw_env):
+    def __init__(self):
         super().__init__()
 
-        self.rw_env = rw_env
+        self.rw_env = RWEnvironment()
 
         self.observation_space = Dict({
             "relativePos": Box(low=0, high=np.inf, shape=(2,)),
