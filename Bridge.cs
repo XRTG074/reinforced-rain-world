@@ -12,7 +12,7 @@ namespace Bridge
         private static NetworkStream? stream;
         private static StreamReader? reader;
 
-        private static byte[] dataBytes = new byte[(8 + 7 * 7 * 3) * 4];
+        private static byte[] dataBytes = new byte[(8 + (RRW.tilesRadius * 2 + 1) * (RRW.tilesRadius * 2 + 1) * 3) * 4];
 
         public static void InitBridge()
         {
@@ -40,6 +40,8 @@ namespace Bridge
 
         public static void SendData(float[] data)
         {
+            dataBytes = new byte[(8 + (RRW.tilesRadius * 2 + 1) * (RRW.tilesRadius * 2 + 1) * 3) * 4];
+
             Buffer.BlockCopy(data, 0, dataBytes, 0, data.Length * 4);
 
             stream.Write(dataBytes, 0, data.Length * 4);

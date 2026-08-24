@@ -21,6 +21,7 @@ namespace ReinforcedRainWorld
         public bool restartSession;
         public int[] startPos;
         public int[] targetPos;
+        public int tilesRadius;
     }
     
     [BepInPlugin("com.xrtg074.reinforced_rain_world", "Reinforced Rain World", "0.0.1")]
@@ -28,7 +29,9 @@ namespace ReinforcedRainWorld
     {
         public static new ManualLogSource Logger { get; private set; } = null!;
 
-        private float[] observation = new float[8 + 7 * 7 * 3];
+        public static int tilesRadius = 3;
+
+        private float[] observation = new float[8 + (tilesRadius * 2 + 1) * (tilesRadius * 2 + 1) * 3];
 
         private bool accelerate = false;
 
@@ -180,6 +183,8 @@ namespace ReinforcedRainWorld
                     startPos = new RWCustom.IntVector2(currentActions.startPos[0], currentActions.startPos[1]);
                     targetPos = new Vector2(currentActions.targetPos[0] * 20 + 10, currentActions.targetPos[1] * 20 + 10);
                     teleport = currentActions.shouldTeleport;
+                    tilesRadius = currentActions.tilesRadius;
+                    observation = new float[8 + (tilesRadius * 2 + 1) * (tilesRadius * 2 + 1) * 3];
                 }
 
                 self.input[0].x = currentActions.horizontalMovement;
@@ -215,7 +220,7 @@ namespace ReinforcedRainWorld
 
             int position = 8;
 
-            Room.Tile[,] tiles = CustomUtils.ObserveTiles(self.room, relativePos, 3);
+            Room.Tile[,] tiles = CustomUtils.ObserveTiles(self.room, relativePos, tilesRadius);
 
             for (int i = 0; i < tiles.GetLength(0); i++)
             {

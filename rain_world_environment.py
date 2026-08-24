@@ -7,8 +7,9 @@ import gymnasium as gym
 from gymnasium.spaces import MultiDiscrete, Box, Dict
 
 class RWEnvironment():
-    def __init__(self):
-        self.message_bytes = (8 + 7 * 7 * 3) * 4
+    def __init__(self, tiles_radius=3):
+        self.tiles_radius = tiles_radius
+        self.message_bytes = (8 + (tiles_radius * 2 + 1) * (tiles_radius * 2 + 1) * 3) * 4
 
         self.buffer = bytearray(self.message_bytes)
         self.memoryview = memoryview(self.buffer)
@@ -46,7 +47,7 @@ class RWEnvironment():
             "consious": data[5],
             "dead": data[6],
             "food": data[7],
-            "tiles": data[8:].reshape(7, 7, 3),
+            "tiles": data[8:].reshape(self.tiles_radius * 2 + 1, self.tiles_radius * 2 + 1, 3),
         }
 
         return observation
@@ -66,21 +67,24 @@ class RWEnvironment():
             "restartSession": restart_session,
             "startPos": start_pos,
             "targetPos": target_pos,
+            "tilesRadius": self.tiles_radius,
         }
         self.perform_actions(actions)
 
 
 class GymnasiumWrapper(gym.Env):
-    def __init__(self):
+    def __init__(self, tiles_radius=3):
         super().__init__()
 
-        self.rw_env = RWEnvironment()
+        self.tiles_radius = tiles_radius
+
+        self.rw_env = RWEnvironment(tiles_radius)
 
         self.observation_space = Dict({
             "relativePos": Box(low=0, high=np.inf, shape=(2,)),
             "targetPos": Box(low=0, high=np.inf, shape=(2,)),
             "velocity": Box(low=-np.inf, high=np.inf, shape=(2,)),
-            "tiles": Box(low=-1, high=1, shape=(3, 7, 7)),
+            "tiles": Box(low=-1, high=1, shape=(3, tiles_radius * 2 + 1, tiles_radius * 2 + 1)),
             "airInLungs": Box(low=0, high=1, shape=(1,)),
             "consious": Box(low=0, high=1, shape=(1,)),
             "dead": Box(low=0, high=1, shape=(1,)),
