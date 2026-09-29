@@ -19,11 +19,12 @@ namespace ReinforcedRainWorld
         public bool reset;
         public bool shouldTeleport;
         public bool restartSession;
+        public bool customTarget;
         public int[] startPos;
         public int[] targetPos;
         public int tilesRadius;
     }
-    
+
     [BepInPlugin("com.xrtg074.reinforced_rain_world", "Reinforced Rain World", "0.0.1")]
     public class ReinforcedRainWorld : BaseUnityPlugin
     {
@@ -31,14 +32,18 @@ namespace ReinforcedRainWorld
 
         public static int tilesRadius = 3;
 
-        private float[] observation = new float[8 + (tilesRadius * 2 + 1) * (tilesRadius * 2 + 1) * 3];
+        private float[] observation = new float[10 + (tilesRadius * 2 + 1) * (tilesRadius * 2 + 1) * 3];
 
         private bool accelerate = false;
 
         private int restartCnt = 4;
-        private RWCustom.IntVector2 startPos;
-        private Vector2 targetPos = new Vector2(-10, -10);
         private bool teleport;
+
+        private RWCustom.IntVector2 startPos;
+        public static Vector2 targetPos = new Vector2(-10, -10);
+        public static Vector2 customTargetPos = new Vector2(10, 10);
+
+        private bool customTarget = false;
 
         private FSprite targetSprite;
 
@@ -180,11 +185,16 @@ namespace ReinforcedRainWorld
                     {
                         restartCnt = 0;
                     }
+
+                    customTarget = currentActions.customTarget;
+
                     startPos = new RWCustom.IntVector2(currentActions.startPos[0], currentActions.startPos[1]);
                     targetPos = new Vector2(currentActions.targetPos[0] * 20 + 10, currentActions.targetPos[1] * 20 + 10);
+                    if (customTarget) targetPos = new Vector2(customTargetPos.x * 20 + 10, customTargetPos.y * 20 + 10);
+
                     teleport = currentActions.shouldTeleport;
                     tilesRadius = currentActions.tilesRadius;
-                    observation = new float[8 + (tilesRadius * 2 + 1) * (tilesRadius * 2 + 1) * 3];
+                    observation = new float[10 + (tilesRadius * 2 + 1) * (tilesRadius * 2 + 1) * 3];
                 }
 
                 self.input[0].x = currentActions.horizontalMovement;
@@ -192,6 +202,16 @@ namespace ReinforcedRainWorld
                 self.input[0].jmp = currentActions.jump;
                 self.input[0].pckp = currentActions.pickup;
                 self.input[0].thrw = currentActions.thrw;
+            }
+
+            if (customTarget)
+            {
+                customTargetPos = new Vector2
+                (
+                    customTargetPos.x + Time.deltaTime * (Input.GetKey(KeyCode.D) ? 1 : 0) * 1000 - Time.deltaTime * (Input.GetKey(KeyCode.A) ? 1 : 0) * 1000,
+                    customTargetPos.y + Time.deltaTime * (Input.GetKey(KeyCode.W) ? 1 : 0) * 1000 - Time.deltaTime * (Input.GetKey(KeyCode.S) ? 1 : 0) * 1000
+                );
+                targetPos = new Vector2(customTargetPos.x * 20 + 10, customTargetPos.y * 20 + 10);
             }
 
             if (self.stun < 1 && !self.dead && !self.inShortcut)
@@ -217,8 +237,10 @@ namespace ReinforcedRainWorld
             observation[5] = self.Consious ? 1 : 0;
             observation[6] = self.dead ? 1 : 0;
             observation[7] = self.CurrentFood;
+            observation[8] = !customTarget ? (targetPos.x - 10) / 20f : customTargetPos.x;
+            observation[9] = !customTarget ? (targetPos.y - 10) / 20f : customTargetPos.y;
 
-            int position = 8;
+            int position = 10;
 
             Room.Tile[,] tiles = CustomUtils.ObserveTiles(self.room, relativePos, tilesRadius);
 

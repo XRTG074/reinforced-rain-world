@@ -9,7 +9,7 @@ from gymnasium.spaces import MultiDiscrete, Box, Dict
 class RWEnvironment():
     def __init__(self, tiles_radius=3):
         self.tiles_radius = tiles_radius
-        self.message_bytes = (8 + (tiles_radius * 2 + 1) * (tiles_radius * 2 + 1) * 3) * 4
+        self.message_bytes = (10 + (tiles_radius * 2 + 1) * (tiles_radius * 2 + 1) * 3) * 4
 
         self.buffer = bytearray(self.message_bytes)
         self.memoryview = memoryview(self.buffer)
@@ -47,7 +47,8 @@ class RWEnvironment():
             "consious": data[5],
             "dead": data[6],
             "food": data[7],
-            "tiles": data[8:].reshape(self.tiles_radius * 2 + 1, self.tiles_radius * 2 + 1, 3),
+            "targetPos": [data[8], data[9]],
+            "tiles": data[10:].reshape(self.tiles_radius * 2 + 1, self.tiles_radius * 2 + 1, 3),
         }
 
         return observation
@@ -55,7 +56,7 @@ class RWEnvironment():
     def perform_actions(self, actions):
         self.conn.send(f"{json.dumps(actions)}\n".encode("UTF-8"))
 
-    def reset(self, start_pos, target_pos, should_teleport=False, restart_session=False):
+    def reset(self, start_pos, target_pos, should_teleport=False, restart_session=False, custom_target=False):
         actions = {
             "horizontalMovement": 0,
             "verticalMovement": 0,
@@ -65,6 +66,7 @@ class RWEnvironment():
             "reset": True,
             "shouldTeleport": should_teleport,
             "restartSession": restart_session,
+            "customTarget": custom_target,
             "startPos": start_pos,
             "targetPos": target_pos,
             "tilesRadius": self.tiles_radius,
@@ -98,7 +100,7 @@ class GymnasiumWrapper(gym.Env):
 
         observation = {
             "relativePos": np.array(observation["relativePos"], dtype=np.float32),
-            "targetPos": self.target_pos,
+            "targetPos": np.array(observation["targetPos"], dtype=np.float32),
             "velocity": np.array(observation["velocity"], dtype=np.float32),
             "tiles": np.array(observation["tiles"], dtype=np.float32).transpose(2, 0, 1),
             "airInLungs": np.array([observation["airInLungs"]], dtype=np.float32),
@@ -121,6 +123,7 @@ class GymnasiumWrapper(gym.Env):
             "thrw": bool(action[4]),
             "reset": False,
             "shouldTeleport": False,
+            "customTarget": False,
         }
 
         self.rw_env.perform_actions(action)
