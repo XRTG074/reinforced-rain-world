@@ -47,16 +47,54 @@ namespace Bridge
             stream.Write(dataBytes, 0, data.Length * 4);
         }
 
-        public static string ReadData()
+        public static RRW.Actions ReadData()
         {
             try
             {
-                return reader.ReadLine();
+                byte[] headerBuffer = ReadBytes(4);
+                int dataSize = BitConverter.ToInt32(headerBuffer, 0);
+
+                byte[] dataBuffer = ReadBytes(dataSize);
+
+                RRW.Actions actions = new RRW.Actions();
+
+                actions.horizontalMovement = BitConverter.ToInt32(dataBuffer, 0) - 1;
+                actions.verticalMovement = BitConverter.ToInt32(dataBuffer, 4) - 1;
+                actions.jump = BitConverter.ToInt32(dataBuffer, 8) == 1;
+                actions.pickup = BitConverter.ToInt32(dataBuffer, 12) == 1;
+                actions.thrw = BitConverter.ToInt32(dataBuffer, 16) == 1;
+                actions.reset = BitConverter.ToInt32(dataBuffer, 20) == 1;
+
+                if (actions.reset)
+                {
+                    actions.shouldTeleport = BitConverter.ToInt32(dataBuffer, 24) == 1;
+                    actions.restartSession = BitConverter.ToInt32(dataBuffer, 28) == 1;
+                    actions.customTarget = BitConverter.ToInt32(dataBuffer, 32) == 1;
+                    actions.startPos = new int[] { BitConverter.ToInt32(dataBuffer, 36), BitConverter.ToInt32(dataBuffer, 40) };
+                    actions.targetPos = new int[] { BitConverter.ToInt32(dataBuffer, 44), BitConverter.ToInt32(dataBuffer, 48) };
+                    actions.tilesRadius = BitConverter.ToInt32(dataBuffer, 52);
+                }
+
+                return actions;
             }
             catch
             {
-                return "error";
+                return null;
             }
+        }
+
+        public static byte[] ReadBytes(int totalBytes)
+        {
+            byte[] buffer = new byte[totalBytes];
+            int bytesLeft = totalBytes;
+
+            while (bytesLeft > 0)
+            {
+                int nbytes = stream.Read(buffer, totalBytes - bytesLeft, bytesLeft);
+                bytesLeft -= nbytes;
+            }
+
+            return buffer;
         }
     }
 }

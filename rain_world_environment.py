@@ -29,6 +29,29 @@ class RWEnvironment():
         self.reset([0, 0], [0, 0])
         self.get_obs()
 
+    def actions_to_bytes(self, actions):
+        header_buffer = bytearray()
+        buffer = bytearray()
+
+        buffer.extend(actions.get("horizontalMovement", 1).to_bytes(4, byteorder="little"))
+        buffer.extend(actions.get("verticalMovement", 1).to_bytes(4, byteorder="little"))
+        buffer.extend(actions.get("jump", 0).to_bytes(4, byteorder="little"))
+        buffer.extend(actions.get("pickup", 0).to_bytes(4, byteorder="little"))
+        buffer.extend(actions.get("thrw", 0).to_bytes(4, byteorder="little"))
+        buffer.extend(actions.get("reset", 0).to_bytes(4, byteorder="little"))
+        buffer.extend(actions.get("shouldTeleport", 0).to_bytes(4, byteorder="little"))
+        buffer.extend(actions.get("restartSession", 0).to_bytes(4, byteorder="little"))
+        buffer.extend(actions.get("customTarget", 0).to_bytes(4, byteorder="little"))
+        buffer.extend(actions.get("startPos", [0, 0])[0].to_bytes(4, byteorder="little"))
+        buffer.extend(actions.get("startPos", [0, 0])[1].to_bytes(4, byteorder="little"))
+        buffer.extend(actions.get("targetPos", [0, 0])[0].to_bytes(4, byteorder="little"))
+        buffer.extend(actions.get("targetPos", [0, 0])[1].to_bytes(4, byteorder="little"))
+        buffer.extend(actions.get("tilesRadius", 0).to_bytes(4, byteorder="little"))
+
+        header_buffer.extend(len(buffer).to_bytes(4, byteorder="little"))
+
+        return header_buffer, buffer
+
     def get_obs(self):
         if not self.conn:
             raise Exception("Client is not connected, make sure to call connect() before using environment")
@@ -54,7 +77,8 @@ class RWEnvironment():
         return observation
 
     def perform_actions(self, actions):
-        self.conn.send(f"{json.dumps(actions)}\n".encode("UTF-8"))
+        header_buffer, buffer = self.actions_to_bytes(actions)
+        self.conn.sendall(header_buffer + buffer)
 
     def reset(self, start_pos, target_pos, should_teleport=False, restart_session=False, custom_target=False):
         actions = {
@@ -116,8 +140,8 @@ class GymnasiumWrapper(gym.Env):
 
         action = {
             "step": 0,
-            "horizontalMovement": int(action[0]) - 1,
-            "verticalMovement": int(action[1]) - 1,
+            "horizontalMovement": int(action[0]),
+            "verticalMovement": int(action[1]),
             "jump": bool(action[2]),
             "pickup": bool(action[3]),
             "thrw": bool(action[4]),

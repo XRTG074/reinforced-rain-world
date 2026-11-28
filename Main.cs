@@ -8,26 +8,25 @@ using CustomUtils = Utils.Utils;
 
 namespace ReinforcedRainWorld
 {
-    [Serializable]
-    public class Actions
-    {
-        public int horizontalMovement;
-        public int verticalMovement;
-        public bool jump;
-        public bool pickup;
-        public bool thrw;
-        public bool reset;
-        public bool shouldTeleport;
-        public bool restartSession;
-        public bool customTarget;
-        public int[] startPos;
-        public int[] targetPos;
-        public int tilesRadius;
-    }
-
     [BepInPlugin("com.xrtg074.reinforced_rain_world", "Reinforced Rain World", "0.0.1")]
     public class ReinforcedRainWorld : BaseUnityPlugin
     {
+        public class Actions
+        {
+            public int horizontalMovement;
+            public int verticalMovement;
+            public bool jump;
+            public bool pickup;
+            public bool thrw;
+            public bool reset;
+            public bool shouldTeleport;
+            public bool restartSession;
+            public bool customTarget;
+            public int[] startPos;
+            public int[] targetPos;
+            public int tilesRadius;
+        }
+
         public static new ManualLogSource Logger { get; private set; } = null!;
 
         public static int tilesRadius = 3;
@@ -163,45 +162,43 @@ namespace ReinforcedRainWorld
                 return;
             }
 
-            string actions = "error";
+            Actions actions = null;
 
             if (restartCnt > 3)
             {
                 actions = Bridge.Bridge.ReadData();
             }
 
-            if (actions != "error")
+            if (actions != null)
             {
-                Actions currentActions = JsonUtility.FromJson<Actions>(actions);
-
-                if (currentActions.reset)
+                if (actions.reset)
                 {
-                    if (currentActions.restartSession)
+                    if (actions.restartSession)
                     {
                         restartCnt = 0;
                         CustomUtils.RestartSession();
                     }
-                    else if (currentActions.shouldTeleport)
+                    else if (actions.shouldTeleport)
                     {
                         restartCnt = 0;
                     }
 
-                    customTarget = currentActions.customTarget;
+                    customTarget = actions.customTarget;
 
-                    startPos = new RWCustom.IntVector2(currentActions.startPos[0], currentActions.startPos[1]);
-                    targetPos = new Vector2(currentActions.targetPos[0] * 20 + 10, currentActions.targetPos[1] * 20 + 10);
+                    startPos = new RWCustom.IntVector2(actions.startPos[0], actions.startPos[1]);
+                    targetPos = new Vector2(actions.targetPos[0] * 20 + 10, actions.targetPos[1] * 20 + 10);
                     if (customTarget) targetPos = new Vector2(customTargetPos.x * 20 + 10, customTargetPos.y * 20 + 10);
 
-                    teleport = currentActions.shouldTeleport;
-                    tilesRadius = currentActions.tilesRadius;
+                    teleport = actions.shouldTeleport;
+                    tilesRadius = actions.tilesRadius;
                     observation = new float[10 + (tilesRadius * 2 + 1) * (tilesRadius * 2 + 1) * 3];
                 }
 
-                self.input[0].x = currentActions.horizontalMovement;
-                self.input[0].y = currentActions.verticalMovement;
-                self.input[0].jmp = currentActions.jump;
-                self.input[0].pckp = currentActions.pickup;
-                self.input[0].thrw = currentActions.thrw;
+                self.input[0].x = actions.horizontalMovement;
+                self.input[0].y = actions.verticalMovement;
+                self.input[0].jmp = actions.jump;
+                self.input[0].pckp = actions.pickup;
+                self.input[0].thrw = actions.thrw;
             }
 
             if (customTarget)
@@ -219,7 +216,7 @@ namespace ReinforcedRainWorld
                 orig(self, eu);
             }
 
-            if (actions != "error" || restartCnt < 4)
+            if (actions != null || restartCnt < 4)
             {
                 CollectObservations(orig, self);
             }
