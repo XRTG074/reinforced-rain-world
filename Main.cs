@@ -33,7 +33,7 @@ namespace ReinforcedRainWorld
 
         private float[] observation = new float[10 + (tilesRadius * 2 + 1) * (tilesRadius * 2 + 1) * 3];
 
-        private bool accelerate = false;
+        private int accelerateMode = 0;
 
         private int restartCnt = 4;
         private bool teleport;
@@ -112,21 +112,42 @@ namespace ReinforcedRainWorld
 
         private void HandleInput(On.RainWorldGame.orig_Update orig, RainWorldGame self)
         {
-            if (Input.GetKey(KeyCode.T) && !inputBuffer["accelerate"])
+            if (Input.GetKey(KeyCode.R) && !inputBuffer["accelerate_0"])
             {
-                accelerate = !accelerate;
+                accelerateMode = 0;
+            }
+            if (Input.GetKey(KeyCode.T) && !inputBuffer["accelerate_1"])
+            {
+                accelerateMode = 1;
+            }
+            if (Input.GetKey(KeyCode.Y) && !inputBuffer["accelerate_2"])
+            {
+                accelerateMode = 2;
             }
 
-            inputBuffer["accelerate"] = Input.GetKey(KeyCode.T);
+            inputBuffer["accelerate_0"] = Input.GetKey(KeyCode.R);
+            inputBuffer["accelerate_1"] = Input.GetKey(KeyCode.T);
+            inputBuffer["accelerate_2"] = Input.GetKey(KeyCode.Y);
 
             orig(self);
         }
 
         private void AccelerateWorld(On.MainLoopProcess.orig_RawUpdate orig, MainLoopProcess self, float dt)
         {
-            if (accelerate)
+            switch (accelerateMode)
             {
-                self.framesPerSecond = 400;
+                case 0:
+                    self.framesPerSecond = 40;
+                    break;
+                case 1:
+                    self.framesPerSecond = 400;
+                    break;
+                case 2:
+                    self.framesPerSecond = 40000;
+                    break;
+                default:
+                    self.framesPerSecond = 40;
+                    break;
             }
 
             orig(self, dt);
